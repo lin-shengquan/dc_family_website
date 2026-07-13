@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>森林跑酷</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #2D5A27 0%, #1A3D16 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 800px;
+            max-width: 90%;
+            margin-bottom: 20px;
+            padding: 16px 24px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .logo i {
+            font-size: 32px;
+            color: #FFE66D;
+        }
+
+        .score-board {
+            display: flex;
+            gap: 32px;
+            color: white;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 12px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .score-value {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FFE66D 0%, #FF6B35 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .game-container {
+            position: relative;
+            background: #87CEEB;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .game-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .overlay-title {
+            font-size: 48px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 8px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .overlay-subtitle {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 40px;
+        }
+
+        .overlay-score {
+            font-size: 24px;
+            color: #FFE66D;
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            padding: 16px 48px;
+            border: none;
+            border-radius: 32px;
+            background: linear-gradient(135deg, #FF6B35 0%, #FFE66D 100%);
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(255, 107, 53, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(255, 107, 53, 0.6);
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 32px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+
+        .control-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .key {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            font-family: monospace;
+            font-weight: 600;
+        }
+
+        .back-link {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            z-index: 20;
+        }
+
+        .back-link:hover {
+            gap: 12px;
+            color: #FFE66D;
+        }
+
+        @media (max-width: 850px) {
+            .game-header {
+                width: 95%;
+                padding: 12px 16px;
+            }
+
+            .logo {
+                font-size: 18px;
+            }
+
+            .logo i {
+                font-size: 24px;
+            }
+
+            .score-board {
+                gap: 16px;
+            }
+
+            .score-value {
+                font-size: 22px;
+            }
+
+            .controls {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 16px;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <a href="index.html" class="back-link">
+        <i class="fas fa-arrow-left"></i>
+        <span>返回主页</span>
+    </a>
+
+    <div class="game-header">
+        <div class="logo">
+            <i class="fas fa-tree"></i>
+            <span>森林跑酷</span>
+        </div>
+        <div class="score-board">
+            <div class="score-item">
+                <div class="score-label">分数</div>
+                <div class="score-value" id="score">0</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">最高分</div>
+                <div class="score-value" id="highScore">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <canvas id="gameCanvas" width="800" height="400"></canvas>
+        
+        <div class="game-overlay" id="startScreen">
+            <h1 class="overlay-title">🌲 森林跑酷 🌲</h1>
+            <p class="overlay-subtitle">穿越森林，躲避障碍！</p>
+            <button class="btn" onclick="startGame()">开始游戏</button>
+        </div>
+
+        <div class="game-overlay" id="gameOverScreen" style="display: none;">
+            <h1 class="overlay-title">游戏结束</h1>
+            <p class="overlay-score">本次得分: <span id="finalScore">0</span></p>
+            <button class="btn" onclick="restartGame()">再玩一次</button>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="control-item">
+            <span class="key">↑</span>
+            <span>跳跃/二段跳</span>
+        </div>
+        <div class="control-item">
+            <span class="key">↓</span>
+            <span>下蹲/空中翻滚</span>
+        </div>
+        <div class="control-item">
+            <span class="key">Space</span>
+            <span>跳跃/二段跳</span>
+        </div>
+        <div class="control-item">
+            <span class="key">P</span>
+            <span>暂停</span>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('highScore');
+        const finalScoreElement = document.getElementById('finalScore');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+
+        const GAME_WIDTH = 800;
+        const GAME_HEIGHT = 400;
+        const GROUND_HEIGHT = 60;
+
+        let gameRunning = false;
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('forestRunHighScore')) || 0;
+        let speed = 5;
+        let frame = 0;
+
+        highScoreElement.textContent = highScore;
+
+        const player = {
+            x: 100,
+            y: GAME_HEIGHT - GROUND_HEIGHT - 60,
+            width: 40,
+            height: 60,
+            velocityY: 0,
+            isJumping: false,
+            isDucking: false,
+            isRolling: false,
+            rollTimer: 0,
+            jumpCount: 0,
+            maxJumps: 2,
+            jumpPower: 16,
+            gravity: 0.7,
+            animationFrame: 0
+        };
+
+        let obstacles = [];
+        let trees = [];
+        let clouds = [];
+        let particles = [];
+
+        const colors = {
+            sky: '#87CEEB',
+            ground: '#5D4037',
+            grass: '#4CAF50',
+            treeTrunk: '#8D6E63',
+            treeLeaves: '#2E7D32',
+            obstacleRock: '#616161',
+            obstacleLog: '#795548',
+            playerBody: '#FF6B35',
+            playerHead: '#FFCC80',
+            playerLegs: '#5D4037'
+        };
+
+        function initTrees() {
+            trees = [];
+            for (let i = 0; i < 15; i++) {
+                trees.push({
+                    x: GAME_WIDTH + i * 150 + Math.random() * 100,
+                    height: 80 + Math.random() * 60,
+                    width: 30 + Math.random() * 20,
+                    leavesSize: 40 + Math.random() * 20,
+                    type: Math.random() > 0.5 ? 'pine' : 'oak'
+                });
+            }
+        }
+
+        function initClouds() {
+            clouds = [];
+            for (let i = 0; i < 5; i++) {
+                clouds.push({
+                    x: Math.random() * GAME_WIDTH,
+                    y: 30 + Math.random() * 60,
+                    width: 60 + Math.random() * 40,
+                    height: 20 + Math.random() * 10,
+                    speed: 0.2 + Math.random() * 0.3
+                });
+            }
+        }
+
+        function createObstacle() {
+            const types = ['rock', 'log', 'branch'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            let obstacle = {
+                x: GAME_WIDTH + 50,
+                type: type,
+                passed: false
+            };
+
+            switch (type) {
+                case 'rock':
+                    obstacle.width = 40 + Math.random() * 20;
+                    obstacle.height = 30 + Math.random() * 20;
+                    obstacle.y = GAME_HEIGHT - GROUND_HEIGHT - obstacle.height;
+                    break;
+                case 'log':
+                    obstacle.width = 80 + Math.random() * 40;
+                    obstacle.height = 20 + Math.random() * 10;
+                    obstacle.y = GAME_HEIGHT - GROUND_HEIGHT - obstacle.height;
+                    break;
+                case 'branch':
+                    obstacle.width = 50 + Math.random() * 30;
+                    obstacle.height = 15;
+                    obstacle.y = GAME_HEIGHT - GROUND_HEIGHT - 90 - Math.random() * 30;
+                    break;
+            }
+
+            obstacles.push(obstacle);
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 5; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    size: 3 + Math.random() * 3,
+                    color: color,
+                    life: 1
+                });
+            }
+        }
+
+        function update() {
+            if (!gameRunning) return;
+
+            frame++;
+            score += 0.1;
+            scoreElement.textContent = Math.floor(score);
+
+            if (frame % 100 === 0) {
+                speed = Math.min(speed + 0.1, 15);
+            }
+
+            if (frame % 90 === 0) {
+                createObstacle();
+            }
+
+            player.animationFrame = (player.animationFrame + 0.3) % 4;
+
+            player.velocityY += player.gravity;
+            player.y += player.velocityY;
+
+            const groundY = GAME_HEIGHT - GROUND_HEIGHT - player.height;
+            if (player.y >= groundY) {
+                player.y = groundY;
+                player.isJumping = false;
+                player.jumpCount = 0;
+                player.velocityY = 0;
+                if (player.isRolling) {
+                    player.isRolling = false;
+                    player.rollTimer = 0;
+                }
+                if (player.animationFrame > 0.1) {
+                    createParticles(player.x + player.width / 2, player.y + player.height, '#8BC34A');
+                }
+            }
+
+            if (player.isDucking) {
+                player.duckTimer--;
+                if (player.duckTimer <= 0) {
+                    player.isDucking = false;
+                }
+            }
+
+            if (player.isRolling) {
+                player.rollTimer--;
+                if (player.rollTimer <= 0) {
+                    player.isRolling = false;
+                }
+            }
+
+            obstacles = obstacles.filter(obs => {
+                obs.x -= speed;
+                return obs.x > -100;
+            });
+
+            trees.forEach(tree => {
+                tree.x -= speed * 0.5;
+                if (tree.x < -100) {
+                    tree.x = GAME_WIDTH + 100 + Math.random() * 100;
+                    tree.height = 80 + Math.random() * 60;
+                    tree.width = 30 + Math.random() * 20;
+                }
+            });
+
+            clouds.forEach(cloud => {
+                cloud.x -= cloud.speed;
+                if (cloud.x < -cloud.width) {
+                    cloud.x = GAME_WIDTH + cloud.width;
+                    cloud.y = 30 + Math.random() * 60;
+                }
+            });
+
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.02;
+                p.size *= 0.98;
+                return p.life > 0;
+            });
+
+            checkCollision();
+        }
+
+        function checkCollision() {
+            let pWidth = player.width;
+            let pHeight = player.height;
+            let pY = player.y;
+
+            if (player.isDucking) {
+                pHeight = player.height / 2;
+                pY = player.y + player.height / 2;
+            } else if (player.isRolling) {
+                pWidth = player.height * 0.8;
+                pHeight = player.width * 0.8;
+                pY = player.y + (player.height - pHeight);
+            }
+
+            for (const obs of obstacles) {
+                if (
+                    player.x < obs.x + obs.width &&
+                    player.x + pWidth > obs.x &&
+                    pY < obs.y + obs.height &&
+                    pY + pHeight > obs.y
+                ) {
+                    gameOver();
+                    return;
+                }
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            const finalScore = Math.floor(score);
+            finalScoreElement.textContent = finalScore;
+            
+            if (finalScore > highScore) {
+                highScore = finalScore;
+                localStorage.setItem('forestRunHighScore', highScore);
+                highScoreElement.textContent = highScore;
+            }
+
+            gameOverScreen.style.display = 'flex';
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            ctx.fillStyle = colors.sky;
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT - GROUND_HEIGHT);
+
+            clouds.forEach(cloud => {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, cloud.height, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.width * 0.3, cloud.y - cloud.height * 0.3, cloud.height * 0.8, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.width * 0.6, cloud.y, cloud.height, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            trees.forEach(tree => {
+                ctx.fillStyle = colors.treeTrunk;
+                ctx.fillRect(tree.x - tree.width / 2, GAME_HEIGHT - GROUND_HEIGHT - tree.height, tree.width, tree.height);
+
+                ctx.fillStyle = colors.treeLeaves;
+                if (tree.type === 'pine') {
+                    ctx.beginPath();
+                    ctx.moveTo(tree.x, GAME_HEIGHT - GROUND_HEIGHT - tree.height - tree.leavesSize);
+                    ctx.lineTo(tree.x - tree.leavesSize, GAME_HEIGHT - GROUND_HEIGHT - tree.height);
+                    ctx.lineTo(tree.x + tree.leavesSize, GAME_HEIGHT - GROUND_HEIGHT - tree.height);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(tree.x, GAME_HEIGHT - GROUND_HEIGHT - tree.height - tree.leavesSize * 1.5);
+                    ctx.lineTo(tree.x - tree.leavesSize * 0.8, GAME_HEIGHT - GROUND_HEIGHT - tree.height - tree.leavesSize * 0.3);
+                    ctx.lineTo(tree.x + tree.leavesSize * 0.8, GAME_HEIGHT - GROUND_HEIGHT - tree.height - tree.leavesSize * 0.3);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(tree.x, GAME_HEIGHT - GROUND_HEIGHT - tree.height - tree.leavesSize / 2, tree.leavesSize, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            ctx.fillStyle = colors.ground;
+            ctx.fillRect(0, GAME_HEIGHT - GROUND_HEIGHT, GAME_WIDTH, GROUND_HEIGHT);
+
+            ctx.fillStyle = colors.grass;
+            ctx.fillRect(0, GAME_HEIGHT - GROUND_HEIGHT, GAME_WIDTH, 10);
+
+            for (let i = 0; i < GAME_WIDTH; i += 50) {
+                ctx.fillStyle = '#388E3C';
+                ctx.fillRect(i + frame % 50, GAME_HEIGHT - GROUND_HEIGHT, 30, 5);
+            }
+
+            obstacles.forEach(obs => {
+                drawObstacle(obs);
+            });
+
+            drawPlayer();
+
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+        }
+
+        function drawPlayer() {
+            if (player.isRolling) {
+                ctx.fillStyle = colors.playerBody;
+                ctx.beginPath();
+                ctx.arc(player.x + player.width / 2, player.y + player.height / 2, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors.playerHead;
+                ctx.beginPath();
+                ctx.arc(player.x + player.width / 2 + 8, player.y + player.height / 2, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#333';
+                ctx.beginPath();
+                ctx.arc(player.x + player.width / 2 + 10, player.y + player.height / 2 - 2, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+                return;
+            }
+
+            let pWidth = player.width;
+            let pHeight = player.height;
+            let pY = player.y;
+
+            if (player.isDucking) {
+                pHeight = player.height / 2;
+                pY = player.y + player.height / 2;
+            }
+
+            ctx.fillStyle = colors.playerHead;
+            const headY = pY + (player.isJumping ? 10 : 15);
+            const headScale = player.isJumping ? 1.1 : 1;
+            ctx.beginPath();
+            ctx.arc(player.x + pWidth / 2, headY, 12 * headScale, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#333';
+            const eyeOffset = player.isJumping ? 2 : 0;
+            ctx.beginPath();
+            ctx.arc(player.x + pWidth / 2 - 4, headY - 2 + eyeOffset, 2, 0, Math.PI * 2);
+            ctx.arc(player.x + pWidth / 2 + 4, headY - 2 + eyeOffset, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#FFCCBC';
+            ctx.beginPath();
+            ctx.arc(player.x + pWidth / 2, headY + 3, 5, 0, Math.PI);
+            ctx.fill();
+
+            ctx.fillStyle = colors.playerBody;
+            const bodyY = pY + (player.isDucking ? 15 : 27);
+            const bodyHeight = pHeight - (player.isDucking ? 15 : 27);
+            const bodyWidth = player.isDucking ? pWidth + 5 : pWidth - 10;
+            const bodyX = player.isDucking ? player.x - 2 : player.x + 5;
+            ctx.fillRect(bodyX, bodyY, bodyWidth, bodyHeight);
+
+            ctx.fillStyle = '#FF8A65';
+            ctx.fillRect(bodyX + 3, bodyY + 3, bodyWidth - 6, Math.max(5, bodyHeight * 0.3));
+
+            const armOffset = Math.sin(player.animationFrame * Math.PI * 2) * 8;
+            ctx.fillStyle = colors.playerBody;
+            ctx.fillRect(player.x - 5 + (player.isJumping ? 5 : armOffset), pY + 28, 8, 15);
+            ctx.fillRect(player.x + pWidth - 3 - (player.isJumping ? 5 : armOffset), pY + 28, 8, 15);
+
+            const legOffset = Math.sin(player.animationFrame * Math.PI) * 6;
+            ctx.fillStyle = colors.playerLegs;
+            
+            if (player.isJumping) {
+                const jumpAngle = Math.PI / 6;
+                ctx.save();
+                ctx.translate(player.x + 13, pY + pHeight - 6);
+                ctx.rotate(-jumpAngle);
+                ctx.fillRect(0, 0, 10, 18);
+                ctx.restore();
+                ctx.save();
+                ctx.translate(player.x + pWidth - 13, pY + pHeight - 6);
+                ctx.rotate(jumpAngle);
+                ctx.fillRect(0, 0, 10, 18);
+                ctx.restore();
+            } else {
+                ctx.fillRect(player.x + 8, pY + pHeight - 14 + (player.isDucking ? 5 : legOffset), 10, 14);
+                ctx.fillRect(player.x + pWidth - 18, pY + pHeight - 14 - (player.isDucking ? 5 : legOffset), 10, 14);
+                
+                ctx.fillStyle = '#212121';
+                ctx.fillRect(player.x + 6, pY + pHeight - 3, 14, 5);
+                ctx.fillRect(player.x + pWidth - 20, pY + pHeight - 3, 14, 5);
+            }
+        }
+
+        function drawObstacle(obs) {
+            switch (obs.type) {
+                case 'rock':
+                    ctx.fillStyle = colors.obstacleRock;
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x, obs.y + obs.height);
+                    ctx.lineTo(obs.x + obs.width * 0.2, obs.y + obs.height * 0.3);
+                    ctx.lineTo(obs.x + obs.width * 0.5, obs.y);
+                    ctx.lineTo(obs.x + obs.width * 0.8, obs.y + obs.height * 0.4);
+                    ctx.lineTo(obs.x + obs.width, obs.y + obs.height);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = '#757575';
+                    ctx.beginPath();
+                    ctx.arc(obs.x + obs.width * 0.4, obs.y + obs.height * 0.4, obs.width * 0.1, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+
+                case 'log':
+                    ctx.fillStyle = colors.obstacleLog;
+                    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+                    ctx.fillStyle = '#5D4037';
+                    ctx.fillRect(obs.x - 5, obs.y + obs.height / 2 - 5, 10, 10);
+                    ctx.fillRect(obs.x + obs.width - 5, obs.y + obs.height / 2 - 5, 10, 10);
+                    break;
+
+                case 'branch':
+                    ctx.fillStyle = '#6D4C41';
+                    ctx.fillRect(obs.x, obs.y + obs.height / 2 - 3, obs.width, 6);
+
+                    ctx.fillStyle = colors.treeLeaves;
+                    for (let i = 0; i < 3; i++) {
+                        ctx.beginPath();
+                        ctx.arc(obs.x + i * (obs.width / 3), obs.y, 12, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    break;
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            resetGame();
+            gameRunning = true;
+        }
+
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            resetGame();
+            gameRunning = true;
+        }
+
+        function resetGame() {
+            score = 0;
+            speed = 5;
+            frame = 0;
+            
+            player.x = 100;
+            player.y = GAME_HEIGHT - GROUND_HEIGHT - 60;
+            player.velocityY = 0;
+            player.isJumping = false;
+            player.isDucking = false;
+            player.duckTimer = 0;
+
+            obstacles = [];
+            particles = [];
+            initTrees();
+            initClouds();
+
+            scoreElement.textContent = '0';
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (!gameRunning) return;
+
+            if ((e.key === 'ArrowUp' || e.key === ' ') && player.jumpCount < player.maxJumps) {
+                e.preventDefault();
+                player.isJumping = true;
+                player.velocityY = -player.jumpPower;
+                player.jumpCount++;
+                createParticles(player.x + player.width / 2, player.y + player.height, player.jumpCount === 2 ? '#FFE082' : '#8BC34A');
+            }
+
+            if (e.key === 'ArrowDown') {
+                if (!player.isJumping) {
+                    player.isDucking = true;
+                    player.duckTimer = 60;
+                } else {
+                    player.isRolling = true;
+                    player.rollTimer = 30;
+                    player.velocityY += 8;
+                }
+            }
+
+            if (e.key === 'p' || e.key === 'P') {
+                gameRunning = !gameRunning;
+            }
+        });
+
+        initTrees();
+        initClouds();
+        gameLoop();
+    </script>
+</body>
+</html>
